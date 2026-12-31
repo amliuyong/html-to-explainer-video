@@ -1,7 +1,7 @@
 # 阿里云百炼配音（默认引擎 `ali`）
 
-默认模型 `qwen-audio-3.1-tts-flash`，可选 `qwen-audio-3.1-tts-plus`，
-仅支持这两个 3.1 模型，3.0 及以下不提供。HTTP + SSE，字级时间戳。接口包 `scripts/tts_ali.py`，
+默认模型 `qwen-audio-4-tts`，可选 `qwen-audio-3.1-tts-plus`、`qwen-audio-3.1-tts-flash`，
+3.0 及以下不提供。HTTP + SSE，字级时间戳。接口包 `scripts/tts_ali.py`，
 `tts_build.py` 的 `provider` 不写时默认就是它。三个引擎产出的 manifest 结构一致，
 timeline / subs / 渲染器零改动。
 
@@ -20,10 +20,11 @@ timeline / subs / 渲染器零改动。
 ```bash
 python <skill>/scripts/tts_ali.py --check                      # 连通性自检（真合成一句）
 python <skill>/scripts/tts_setup.py --project . --provider ali --list-models
+python <skill>/scripts/tts_setup.py --project . --provider ali --model v4 --list-voices
 python <skill>/scripts/tts_setup.py --project . --provider ali --model plus --list-voices
 python <skill>/scripts/tts_setup.py --project . --provider ali --model flash --list-voices
 python <skill>/scripts/tts_ali.py --synth "一句话" --out a.mp3 --voice 龙安风悦 --rate +8%
-python <skill>/scripts/tts_setup.py --project . --provider ali --model plus --voice longanfengyue_v3.1
+python <skill>/scripts/tts_setup.py --project . --provider ali --model v4 --voice anmingyuan_v4
 python <skill>/scripts/tts_build.py --project .                # provider 缺省 = ali
 ```
 
@@ -31,12 +32,14 @@ python <skill>/scripts/tts_build.py --project .                # provider 缺省
 
 - 先选引擎，选阿里后先选模型，再展示所选模型的音色与试听。模型写入 `project.json.tts_model`，
   音色写入 `project.json.voice`；向导用实际所选组合测连接，合成缓存包含模型 ID。
-- 默认模型 Flash：中文默认 `xiaoxingzhi_v3.1`（萧行之，女声，精品中文音色），英文默认 `Andy_v3.1`。
-  Plus 中文与英文项目默认 `longanfengyue_v3.1`（龙安风悦_v3.1，女声，旗舰音色）。
+- 默认模型 `qwen-audio-4-tts`：中英文默认 `anmingyuan_v4`（安明远，男声）。
+  Flash 中文默认 `xiaoxingzhi_v3.1`（萧行之，女声），英文默认 `Andy_v3.1`。
+  Plus 中文与英文默认 `longanfengyue_v3.1`（龙安风悦_v3.1，女声，旗舰音色）。
+- 没写 `tts_model` 时按音色推断：3.1 的音色走 Flash，其余走默认模型。3.1 下创建的复刻音色要写明 `tts_model`。
 - Plus 只有 4 个系统音色：龙安风悦_v3.1、龙安灵心_v3.1、许南川、龙安欢_v3.1。
   Flash 按多语种与方言、精品中文、精品英文、其他系统音色、小语种分类。
   [ali-voices.json](ali-voices.json) 保存官方音色目录快照和试听链接；`--list-voices` 只显示所选模型。
-- 默认 Flash + 萧行之；也可试听许玉远、闻怀之、龙书_v3.1、龙硕_v3.1等成熟或新闻播报音色。
+- Flash 下除萧行之外，也可试听许玉远、闻怀之、龙书_v3.1、龙硕_v3.1等成熟或新闻播报音色。
   更看重音质时可选 Plus + 龙安风悦_v3.1；Plus 下需要男声可试听许南川。
   多语种/方言、精品英文、小语种音色支持北京和新加坡；Flash 其他类型仅支持北京。
 - 音色须属于当前模型的官方支持列表（区分大小写），不能只凭 `*_v3.1` 后缀判断兼容性。`project.json` 里如果留着 edge（`…Neural`）或
@@ -47,7 +50,13 @@ python <skill>/scripts/tts_build.py --project .                # provider 缺省
   夹在 [0.5, 2.0]。实测 `rate=1.2` 时长 7.656s → 6.384s，时间戳同比缩放。
 - `project.json` 的 `lang` 会作为 `language_hints` 传给服务端，改善数字和符号的读法。
 
-## Flash 默认组合实测（2026-11-26）
+## 默认组合实测（2026-12-31）
+
+`qwen-audio-4-tts` + `anmingyuan_v4`（北京业务空间域名）：中文按字、英文按词返回时间戳，`rate` 生效；
+时间戳落在 `0.08 秒 ÷ 语速倍数` 的网格上（`-50%` 到 `+100%` 实测，lessons #160）。6 段中文的
+配音 → 时间轴 → 字幕跑通。下面按 3.1 时间戳习惯写的处理（lessons #144、#152、#158）没有在 4 上逐条复验。
+
+## Flash 组合实测（2026-11-26）
 
 `qwen-audio-3.1-tts-flash` + `xiaoxingzhi_v3.1`：`tts_ali.py --check` 中文短句返回 114,811B 音频和 18 个字级时间戳，
 无缺时间戳警告。

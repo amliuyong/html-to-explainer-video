@@ -6,9 +6,9 @@ tts_setup.py —— 配音方案设置向导（选引擎 → 阿里选模型 →
 【它在流程里的位置】SKILL.md 的「确认点 3」要求先问用户用哪个 TTS。
 本脚本把那次对话落成可复现的选择流程，并保证**密钥永不经过对话窗口**：
 
-  ① 选方案   阿里云百炼 qwen-audio-3.1-tts-flash（默认，密钥在 ~/ali_tts/api_key.csv）
+  ① 选方案   阿里云百炼 qwen-audio-4-tts（默认，密钥在 ~/ali_tts/api_key.csv）
             / edge-tts（免费、免密钥、开箱可用）/ 火山引擎语音合成 2.0（需 API Key）
-  ② 选模型   阿里只提供 qwen-audio-3.1-tts-plus / qwen-audio-3.1-tts-flash（默认 Flash）
+  ② 选模型   阿里提供 qwen-audio-4-tts（默认）/ 3.1-tts-plus / 3.1-tts-flash
   ③ 选音色   按所选模型列出官方目录与试听 → 写进 project.json
   ④ 测连接   阿里：读不到密钥文件 → 打印指引 → 退出（NEXT_ACTION=fill_ali_key）
             火山：缺 tts.env → 生成带注释的空模板 → 打印指引 → 退出（NEXT_ACTION=fill_env）
@@ -141,9 +141,11 @@ def print_models() -> None:
     print("阿里云百炼候选模型（先选模型，再选音色）：")
     print(f"  1. Plus          {tts_ali.MODEL_PLUS} · 侧重音质与内容制作")
     print(f"     默认音色：龙安风悦_v3.1 / {tts_ali.DEFAULT_VOICE_PLUS}")
-    print(f"  2. Flash（默认）  {tts_ali.MODEL_FLASH} · 侧重低延迟与成本")
+    print(f"  2. Flash         {tts_ali.MODEL_FLASH} · 侧重低延迟与成本")
     print(f"     中文默认音色：萧行之 / {tts_ali.DEFAULT_VOICE_FLASH}"
           f"；英文默认：{tts_ali.DEFAULT_VOICE_FLASH_EN}")
+    print(f"  3. v4（默认）    {tts_ali.MODEL_V4} · 默认模型，33 个系统音色")
+    print(f"     中英文默认音色：安明远 / {tts_ali.DEFAULT_VOICE_V4}")
 
 
 def print_voices(provider: str, model: str = "") -> None:
@@ -200,7 +202,7 @@ def cmd_status(proj: str, pj: dict) -> int:
         rate_shown = str(rate)
     print(f"当前方案：{provider}")
     if provider == "ali":
-        print(f"当前模型：{tts_ali.resolve_model_token(pj.get('tts_model', ''))}")
+        print(f"当前模型：{tts_ali.resolve_model_token(pj.get('tts_model', ''), pj.get('voice', ''))}")
     print(f"当前音色：{pj.get('voice') or '(未设置，将用默认)'}")
     print(f"当前语速：{rate_shown}")
     if provider == "volcano":
@@ -291,7 +293,7 @@ def run(args) -> int:
     if provider not in PROVIDERS:
         if not sys.stdin.isatty():
             print("当前未设置配音方案。可选：", file=sys.stderr)
-            print("  --provider ali      阿里云百炼 Plus / Flash（默认 Flash，"
+            print("  --provider ali      阿里云百炼 v4 / Plus / Flash（默认 v4，"
                   "密钥 ~/ali_tts/api_key.csv）", file=sys.stderr)
             print("  --provider edge     免费、免密钥、开箱可用", file=sys.stderr)
             print("  --provider volcano  火山引擎语音合成 2.0，音质更好，需 API Key", file=sys.stderr)
@@ -299,7 +301,7 @@ def run(args) -> int:
             return 1
         choice = interactive_ask(
             "配音用哪个 TTS？",
-            [("阿里云百炼", "先选 Plus / Flash，再选音色；默认 Flash + 萧行之"),
+            [("阿里云百炼", "先选模型，再选音色；默认 v4 + 安明远"),
              ("edge-tts", "免费、免密钥、开箱可用"),
              ("火山引擎语音合成 2.0", "音质更好、需 API Key（约 1 分钟配置）")])
         provider = ("ali" if choice.startswith("阿里")
@@ -322,13 +324,14 @@ def run(args) -> int:
             return 1
         else:
             try:
-                current = tts_ali.resolve_model_token(pj.get("tts_model", ""))
+                current = tts_ali.resolve_model_token(pj.get("tts_model", ""), pj.get("voice", ""))
             except tts_ali.AliTTSConfigError:
                 current = tts_ali.MODEL
             choice = interactive_ask(
                 "阿里云百炼用哪个模型？",
                 [("Plus", "侧重音质与内容制作；默认龙安风悦_v3.1"),
-                 ("Flash", "侧重低延迟与成本；中文默认萧行之")],
+                 ("Flash", "侧重低延迟与成本；中文默认萧行之"),
+                 ("v4", "qwen-audio-4-tts；默认安明远")],
                 default_idx=tts_ali.MODELS.index(current))
             model = tts_ali.resolve_model_token(choice)
         if pj.get("tts_model") != model:
@@ -417,12 +420,12 @@ def main() -> int:
     p.add_argument("--project", default=".")
     p.add_argument("--provider", default="", choices=["", *PROVIDERS])
     p.add_argument("--voice", default="")
-    p.add_argument("--model", default="", help="阿里模型：plus / flash / 完整模型 ID")
+    p.add_argument("--model", default="", help="阿里模型：v4 / plus / flash / 完整模型 ID")
     p.add_argument("--rate", default="")
     p.add_argument("--status", action="store_true", help="显示当前配置与脱敏密钥状态")
     p.add_argument("--check", action="store_true", help="只测连接")
     p.add_argument("--list-voices", action="store_true", help="列出候选音色")
-    p.add_argument("--list-models", action="store_true", help="列出阿里 Plus / Flash 模型")
+    p.add_argument("--list-models", action="store_true", help="列出阿里 v4 / Plus / Flash 模型")
     p.add_argument("--env-file", default="", help="显式指定 tts.env（火山，仅本次）")
     p.add_argument("--key-file", default="", help="显式指定阿里密钥 CSV（仅本次）")
     args = p.parse_args()
@@ -442,7 +445,8 @@ def main() -> int:
             return 0
         model = ""
         if (args.list_voices or args.check) and provider == "ali":
-            model = tts_ali.resolve_model_token(args.model or pj.get("tts_model", ""))
+            model = tts_ali.resolve_model_token(args.model or pj.get("tts_model", ""),
+                                                args.voice or pj.get("voice", ""))
         if args.list_voices:
             print_voices(provider, model)
             return 0

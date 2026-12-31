@@ -61,7 +61,7 @@ def main() -> int:
         "order": [],               # 写完 narration.json 后把 id 按顺序填进来
         "theme": "violet",
         "progress": True,
-        # 配音引擎：ali = 阿里云百炼 qwen-audio-3.1-tts-flash（默认，密钥 ~/ali_tts/api_key.csv）；
+        # 配音引擎：ali = 阿里云百炼 qwen-audio-4-tts（默认，密钥 ~/ali_tts/api_key.csv）；
         # edge = 免费免密钥；volcano = 火山引擎语音合成 2.0（需 tts.env）。
         # ★ 建项目后先问用户用哪个 —— python <skill>/scripts/tts_setup.py --project .
         "provider": "ali",

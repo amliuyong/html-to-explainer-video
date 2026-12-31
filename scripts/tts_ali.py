@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-tts_ali.py —— 阿里云百炼语音合成（qwen-audio-3.1-tts-plus）接口包。
+tts_ali.py —— 阿里云百炼语音合成（qwen-audio-4-tts / 3.1 Plus / 3.1 Flash）接口包。
 
 【为什么单独成一个包】与 tts_volcano.py 同一条纪律：密钥只在这一个文件里被读取，
 调用方（含 AI agent）只传「文本 + 音色 + 语速」，永远拿不到也不需要密钥值。
@@ -46,6 +46,7 @@ tts_ali.py —— 阿里云百炼语音合成（qwen-audio-3.1-tts-plus）接口
 
 用法：
   python tts_ali.py --check                         # 连通性自检（用一句话试合成）
+  python tts_ali.py --model v4 --voices             # 列出 qwen-audio-4-tts 音色与试听
   python tts_ali.py --model plus --voices           # 列出 Plus 音色与试听
   python tts_ali.py --model flash --voices          # 列出 Flash 音色与试听
   python tts_ali.py --synth "测试文本" --out a.mp3   # 手动合成一段
@@ -74,8 +75,9 @@ import tts_volcano  # noqa: E402  —— 语速换算与 MP3 头判定只保留�
 
 MODEL_PLUS = "qwen-audio-3.1-tts-plus"
 MODEL_FLASH = "qwen-audio-3.1-tts-flash"
-MODELS = (MODEL_PLUS, MODEL_FLASH)   # 顺序即序号：1 = Plus，2 = Flash
-MODEL = MODEL_FLASH                  # 默认模型
+MODEL_V4 = "qwen-audio-4-tts"
+MODELS = (MODEL_PLUS, MODEL_FLASH, MODEL_V4)   # 顺序即序号：1 = Plus，2 = Flash，3 = v4
+MODEL = MODEL_V4                     # 默认模型
 API_PATH = "/services/audio/tts/SpeechSynthesizer"
 # 进 tts_build 的缓存签名：boundaries 的产出口径（to_original）一改就换版本号，
 # 否则旧缓存里的未映射边界会被原样复用，字幕照样错位（2026-10-19 踩过）
@@ -86,14 +88,15 @@ DEFAULT_RETRIES = 3
 RETRY_SLEEP = 1.0
 RATE_MIN, RATE_MAX = 0.5, 2.0
 
-# Plus / Flash 的音色列表不同；后缀相同不代表可以跨模型混用。
+# 各模型的音色列表不同；名字或后缀相同不代表可以跨模型混用。
+DEFAULT_VOICE_V4 = "anmingyuan_v4"          # 安明远：男声，中英文同一个默认
 DEFAULT_VOICE_PLUS = "longanfengyue_v3.1"  # 龙安风悦：女声，Plus 旗舰音色
 DEFAULT_VOICE_PLUS_EN = DEFAULT_VOICE_PLUS  # Plus 下中英文均已实测返回时间戳
 DEFAULT_VOICE_FLASH = "xiaoxingzhi_v3.1"    # 萧行之：女声，Flash 精品中文音色
 DEFAULT_VOICE_FLASH_EN = "Andy_v3.1"
 # 默认模型（MODEL）的默认音色
-DEFAULT_VOICE = DEFAULT_VOICE_FLASH
-DEFAULT_VOICE_EN = DEFAULT_VOICE_FLASH_EN
+DEFAULT_VOICE = DEFAULT_VOICE_V4
+DEFAULT_VOICE_EN = DEFAULT_VOICE_V4
 
 CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "..", "references", "ali-voices.json")
@@ -112,13 +115,14 @@ def _catalog_tuples(model: str, default: str) -> list[tuple[str, str, str]]:
 
 PLUS_VOICES = _catalog_tuples(MODEL_PLUS, DEFAULT_VOICE_PLUS)
 FLASH_VOICES = _catalog_tuples(MODEL_FLASH, DEFAULT_VOICE_FLASH)
+V4_VOICES = _catalog_tuples(MODEL_V4, DEFAULT_VOICE_V4)
+_VOICES_BY_MODEL = {MODEL_PLUS: PLUS_VOICES, MODEL_FLASH: FLASH_VOICES, MODEL_V4: V4_VOICES}
 
-# 保留 Flash 完整目录供旧调用方查询；选择音色时使用 voices_for_model()。
-VOICES = FLASH_VOICES
-VOICE_BY_NAME = {name: vid for name, vid, _ in VOICES}
-VOICE_IDS = {vid for _, vid, _ in VOICES}
-AMBIGUOUS_NAMES = {name for name, _, _ in VOICES
-                   if sum(n == name for n, _, _ in VOICES) > 1}
+# 默认模型的目录，供旧调用方查询；选择音色时使用 voices_for_model()。
+VOICES = V4_VOICES
+# 所有模型合起来，只用来认出「这是别的模型的音色」
+VOICE_IDS = {vid for voices in _VOICES_BY_MODEL.values() for _, vid, _ in voices}
+VOICE_NAMES = {name for voices in _VOICES_BY_MODEL.values() for name, _, _ in voices}
 
 # edge（…Neural）与火山（…_bigtts）的音色 ID 形态。旧项目的 project.json 里常留着这种 ID，
 # 原样送给阿里只会换来一句看不出原因的 `Engine error [411]`。
@@ -129,17 +133,29 @@ def is_foreign_voice(token: str) -> bool:
     return bool(_FOREIGN_VOICE.search((token or "").strip()))
 
 
-def resolve_model_token(token: str = "") -> str:
+def resolve_model_token(token: str = "", voice: str = "") -> str:
+    """模型 ID / 简称 / 序号 → 模型 ID。没指定模型时按 voice 推断（见 _model_for_voice）。"""
     token = (token or "").strip()
-    aliases = {"plus": MODELS[0], "flash": MODELS[1], "1": MODELS[0], "2": MODELS[1]}
-    model = aliases.get(token.lower(), token) if token else MODEL
+    aliases = {"plus": MODEL_PLUS, "flash": MODEL_FLASH, "v4": MODEL_V4,
+               "1": MODEL_PLUS, "2": MODEL_FLASH, "3": MODEL_V4}
+    model = aliases.get(token.lower(), token) if token else _model_for_voice(voice)
     if model not in MODELS:
-        raise AliTTSConfigError(f"不支持的阿里 TTS 模型：{model}；请选择 plus 或 flash。")
+        raise AliTTSConfigError(f"不支持的阿里 TTS 模型：{model}；请选择 v4、plus 或 flash。")
     return model
 
 
+def _model_for_voice(voice: str) -> str:
+    """旧项目常只写了 3.1 音色、没写模型：默认模型目录里没有、3.1 目录里有的音色走 3.1。
+    Flash 排在 Plus 前面，它包含 Plus 的全部音色。其余情况（含复刻音色、序号）走默认模型。"""
+    voice = (voice or "").strip()
+    for model in (MODEL, MODEL_FLASH, MODEL_PLUS):
+        if any(voice in (name, vid) for name, vid, _ in _VOICES_BY_MODEL[model]):
+            return model
+    return MODEL
+
+
 def voices_for_model(model: str = "") -> list[tuple[str, str, str]]:
-    return PLUS_VOICES if resolve_model_token(model) == MODELS[0] else FLASH_VOICES
+    return _VOICES_BY_MODEL[resolve_model_token(model)]
 
 
 def voice_info(voice: str, model: str = "") -> dict:
@@ -148,36 +164,45 @@ def voice_info(voice: str, model: str = "") -> dict:
 
 
 def default_voice(model: str = "", lang: str = "zh") -> str:
-    if resolve_model_token(model) == MODEL_PLUS:
+    model = resolve_model_token(model)
+    if model == MODEL_PLUS:
         return DEFAULT_VOICE_PLUS_EN if lang == "en" else DEFAULT_VOICE_PLUS
-    return DEFAULT_VOICE_FLASH_EN if lang == "en" else DEFAULT_VOICE_FLASH
+    if model == MODEL_FLASH:
+        return DEFAULT_VOICE_FLASH_EN if lang == "en" else DEFAULT_VOICE_FLASH
+    return DEFAULT_VOICE_V4
 
 
 def resolve_voice_token(token: str, default: str = "", model: str = "") -> str:
     """把「名称 / 序号 / 原始 ID」统一成音色 ID。空 token 或别家引擎的 ID → default。"""
-    model = resolve_model_token(model)
-    catalog = voices_for_model(model)
     token = (token or "").strip()
-    if not token or is_foreign_voice(token):
-        token = default or default_voice(model)
+    if is_foreign_voice(token):
+        token = ""
+    model = resolve_model_token(model, token)
+    catalog = voices_for_model(model)
+    token = token or default or default_voice(model)
     if token.isdigit():
         if 1 <= int(token) <= len(catalog):
             return catalog[int(token) - 1][1]
         raise AliTTSConfigError(f"音色序号超出范围：请选择 1–{len(catalog)}。")
-    if token in AMBIGUOUS_NAMES:
+    named = [vid for name, vid, _ in catalog if name == token]
+    if len(named) > 1:
         raise AliTTSConfigError(f"音色名称 {token} 对应多个语种；请使用序号或完整 voice ID。")
-    resolved = VOICE_BY_NAME.get(token, token)
-    if token not in VOICE_BY_NAME and token not in VOICE_IDS:
-        matches = {vid for name, vid, _ in VOICES
-                   if name.startswith(token) or token.startswith(name)}
-        if len(matches) > 1:
-            raise AliTTSConfigError(f"音色名称 {token} 不唯一；请使用序号或完整 voice ID。")
-        if matches:
-            resolved = matches.pop()
-    if resolved in VOICE_IDS and resolved not in {v[1] for v in catalog}:
-        raise AliTTSConfigError(
-            f"音色 {resolved} 不支持 {model}；请从该模型的音色列表选择。")
-    return resolved                          # 目录外的音色 / 复刻音色交服务端验证
+    if named:
+        return named[0]
+    if any(token == vid for _, vid, _ in catalog):
+        return token
+    unsupported = AliTTSConfigError(f"音色 {token} 不支持 {model}；请从该模型的音色列表选择。")
+    if token in VOICE_IDS or token in VOICE_NAMES:
+        raise unsupported
+    matches = {vid for name, vid, _ in catalog
+               if name.startswith(token) or token.startswith(name)}
+    if len(matches) > 1:
+        raise AliTTSConfigError(f"音色名称 {token} 不唯一；请使用序号或完整 voice ID。")
+    if matches:
+        return matches.pop()
+    if any(name.startswith(token) or token.startswith(name) for name in VOICE_NAMES):
+        raise unsupported
+    return token                             # 目录外的音色 / 复刻音色交服务端验证
 
 
 def rate_multiplier(value) -> float:
@@ -296,7 +321,7 @@ _HINTS = {
     "DataInspectionFailed": "内容安全拦截：改写这句解说词再试",
     "Arrearage": "账号欠费：到百炼控制台充值",
     "AllocationQuota.FreeTierOnly": "免费额度已用完且开启了「用完即停」",
-    "ModelNotFound": "核对所选 Plus / Flash 模型的名称及调用权限",
+    "ModelNotFound": "核对所选模型的名称及调用权限",
 }
 
 
@@ -307,7 +332,8 @@ def _api_error(msg: dict, http_status: int | None = None) -> AliTTSError:
                  or (http_status or 0) >= 500)
     hint = _HINTS.get(code, "")
     if code == "InvalidParameter" and "[411]" in message:
-        hint = "音色不存在或与模型不匹配：*_v3.1 音色须属于所选 Plus / Flash 模型的支持列表"
+        hint = ("音色不存在或与模型不匹配：须在所选模型的支持列表里"
+                "（*_v4 对应 qwen-audio-4-tts，*_v3.1 对应 3.1 Plus / Flash）")
     head = f"HTTP {http_status} · " if http_status else ""
     tail = f"\n  → {hint}" if hint else ""
     return AliTTSError(
@@ -499,7 +525,7 @@ def synthesize(text: str, voice: str = "", rate=0,
     text = (text or "").strip()
     if not text:
         raise AliTTSError("文本为空", retryable=False)
-    model = resolve_model_token(model)
+    model = resolve_model_token(model, voice)
     voice = resolve_voice_token(voice, default_voice(model, language), model)
     cred = load_credentials()
     mult = rate_multiplier(rate)
@@ -547,7 +573,7 @@ def check(voice: str = "", timeout: float = 30.0, model: str = "",
           language: str = "") -> dict:
     """连通性自检：用一句短文本试合成。返回可安全打印的状态 dict。"""
     try:
-        model = resolve_model_token(model)
+        model = resolve_model_token(model, voice)
         v = resolve_voice_token(voice, default_voice(model, language), model)
     except AliTTSConfigError as e:
         return {"ok": False, "stage": "config", "detail": str(e)}
@@ -595,7 +621,7 @@ def main() -> int:
     p.add_argument("--synth", default="", help="合成一段文本（可直接贴带 | 的解说词，送之前去掉 |）")
     p.add_argument("--out", default="ali_tts_test.mp3")
     p.add_argument("--voice", default="")
-    p.add_argument("--model", default="", help="flash（默认）/ plus / 完整模型 ID")
+    p.add_argument("--model", default="", help="v4（默认）/ plus / flash / 完整模型 ID")
     p.add_argument("--rate", default="", help="快百分之几：+8%% / 8 / -10")
     p.add_argument("--lang", default="", help="language_hints，如 zh / en")
     args = p.parse_args()
