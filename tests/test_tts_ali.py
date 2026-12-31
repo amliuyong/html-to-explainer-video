@@ -181,7 +181,12 @@ check("edge 音色 ID 回落默认", tts_ali.resolve_voice_token("zh-CN-YunxiNeu
 check("火山音色 ID 回落默认", tts_ali.resolve_voice_token("zh_male_m191_uranus_bigtts"),
       tts_ali.DEFAULT_VOICE)
 check("Flash 显示名 → ID", tts_ali.resolve_voice_token("许玉远", model="flash"), "xuyuyuan_v3.1")
-check("Plus 序号 → ID", tts_ali.resolve_voice_token("1"), tts_ali.PLUS_VOICES[0][1])
+check("默认模型是 qwen-audio-4", tts_ali.MODEL, "qwen-audio-4-tts")
+check("默认中英文音色 = 安明远", (tts_ali.DEFAULT_VOICE, tts_ali.DEFAULT_VOICE_EN),
+      ("anmingyuan_v4", "anmingyuan_v4"))
+check("默认模型序号 1 → 安明远", tts_ali.resolve_voice_token("1"), "anmingyuan_v4")
+check("Plus 序号 → ID", tts_ali.resolve_voice_token("1", model="plus"), tts_ali.PLUS_VOICES[0][1])
+check("Plus 中文默认仍是龙安风悦", tts_ali.default_voice("plus", "zh"), "longanfengyue_v3.1")
 check("共享的 3.1 音色原样返回", tts_ali.resolve_voice_token("longanhuan_v3.1"), "longanhuan_v3.1")
 
 print("脱敏 _redact")

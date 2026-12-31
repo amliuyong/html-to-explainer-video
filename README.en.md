@@ -16,7 +16,7 @@ picture automatically.
 
 | | |
 |---|---|
-| **Voice-over** | Defaults to **Alibaba Cloud Model Studio `qwen-audio-3.1-tts-plus`** with `longanfengyue_v3.1`; choose Plus/Flash before selecting a compatible voice with character-level timestamps. Switch to edge-tts (no key needed) or Volcengine TTS 2.0. All three produce the same manifest, so nothing downstream changes |
+| **Voice-over** | Defaults to **Alibaba Cloud Model Studio `qwen-audio-4-tts`** with `anmingyuan_v4`; choose a model before selecting a compatible voice with character-level timestamps. Switch to edge-tts (no key needed) or Volcengine TTS 2.0. All three produce the same manifest, so nothing downstream changes |
 | **Subtitles** | Chunked on word/character timestamps, burned in, and exported as SRT / VTT. Spoken expansions ("2026" read as words) are mapped back to the original text, so subtitles do not drift. A chunk whose first timestamp is a pause merged into the next English word's first letter (or first 2–3 letters) starts where the word does; in English films, a chunk whose first word carries the previous sentence's punctuation (`. Today`) starts where the audio shows the word begins. Dots inside tokens (`2.4%`, `X.509`) stay |
 | **Visuals** | HTML + CSS + GSAP at 1920×1080 or portrait; 23 style templates in 8 categories plus a 40+ motion vocabulary; `style_director.py` reads the script and picks a style and motion intensity per scene |
 | **Sync** | Scenes call `B('subtitle chunk')` to get that chunk's start second; scene length is the MP3 container duration, the narration track pads every segment to that same length sample-exactly (no drift in long videos), and the last subtitle ends when speech really ends; `hold` in `project.json` keeps a scene on screen for a few silent seconds after its narration (end cards) |
@@ -96,14 +96,14 @@ Start a new session afterwards so the agent rescans its skills.
    ```bash
    python scripts/tts_ali.py --check                 # synthesizes one line; secrets are masked
    python scripts/tts_setup.py --project . --provider ali --list-models
-   python scripts/tts_setup.py --project . --provider ali --model plus --list-voices
-   python scripts/tts_setup.py --project . --provider ali --model plus --voice longanfengyue_v3.1
+   python scripts/tts_setup.py --project . --provider ali --model v4 --list-voices
+   python scripts/tts_setup.py --project . --provider ali --model v4 --voice anmingyuan_v4
    ```
 
-Aliyun offers only `qwen-audio-3.1-tts-plus` (default) and `qwen-audio-3.1-tts-flash`; 3.0 and earlier models are excluded.
-Plus defaults to `longanfengyue_v3.1` (龙安风悦_v3.1, female) for both Mandarin and English.
-Flash defaults to `xuyuyuan_v3.1` for Mandarin and `Andy_v3.1` for English.
-Use `--model flash --list-voices` for Flash voices. Each model has its own voice list with preview links.
+Aliyun offers `qwen-audio-4-tts` (default), `qwen-audio-3.1-tts-plus` and `qwen-audio-3.1-tts-flash`; 3.0 and earlier models are excluded.
+The default voice is `anmingyuan_v4` (安明远, male) for both Mandarin and English.
+Plus defaults to `longanfengyue_v3.1` (龙安风悦_v3.1, female); Flash to `xiaoxingzhi_v3.1` (萧行之, female) for Mandarin and `Andy_v3.1` for English.
+Use `--model v4|plus|flash --list-voices` to list a model's voices. Each model has its own voice list with preview links.
 The wizard saves the model as `project.json.tts_model` and the voice as `project.json.voice`.
 Speaking rate uses the `+N%` form (new projects default to `+8%`).
 

@@ -130,6 +130,13 @@ EN_UNITS = words(
     [0.342, 0.342, 0.685, 0.342, 0.342, 0.343, 0.342, 0.342, 0.342, 0.342, 0.343, 0.342, 0.342, 0.342, 0.343, 0.342,
      0.342, 0.342, 0.342, 0.343, 0.342, 0.342, 0.342, 1.027, 0.342, 0.342, 1.027, 0.342, 0.343, 0.342, 0.342])
 
+# qwen-audio-4（默认模型）：网格是 0.08 秒 ÷ 语速倍数（lessons #160），取自 2026-12-31 的真实配音（anmingyuan_v4，+8%）
+V4_REAL = bounds(
+    [0.148, 0.296, 0.444, 0.593, 0.815, 0.963, 1.111, 1.259, 1.481, 1.63, 1.852, 2.074, 2.222, 2.296, 2.519, 2.741],
+    [0.148, 0.148, 0.149, 0.222, 0.148, 0.148, 0.148, 0.222, 0.149, 0.222, 0.222, 0.148, 0.074, 0.223, 0.222, 0.37])
+V4_OFF = [dict(b, offset_sec=round(b["offset_sec"] + 0.007, 3)) for b in V4_REAL]
+V4_GRIDS = tb.even_grids("ali", "qwen-audio-4-tts", "+8%")
+
 # ---------------- A. 判定函数 ----------------
 print("A. even_timestamps")
 check("真的时间戳 → None", tb.even_timestamps(NORMAL), None)
@@ -148,6 +155,13 @@ check("没有时间戳 → None", tb.even_timestamps([]), None)
 check("英文：真的词级时间戳在 0.08 秒网格上 → None", tb.even_timestamps(EN_REAL), None)
 check("英文：每词一样长 → whole", tb.even_timestamps(EN_EVEN), "whole")
 check("英文：整数倍单位、两个网格都不在 → whole", tb.even_timestamps(EN_UNITS), "whole")
+
+check("v4：真时间戳在 0.08÷1.08 网格上 → None", tb.even_timestamps(V4_REAL, V4_GRIDS), None)
+check("v4：套 3.1 的网格会误报（所以按模型选）", tb.even_timestamps(V4_REAL), "whole")
+check("v4：不在网格上仍报", tb.even_timestamps(V4_OFF, V4_GRIDS), "whole")
+check("v4：每字一样长仍报", tb.even_timestamps(WHOLE, V4_GRIDS), "whole")
+check("3.1 与别家引擎的网格不变", (tb.even_grids("ali", "qwen-audio-3.1-tts-flash", "+8%"),
+                                 tb.even_grids("edge", "", "+8%")), (tb.EVEN_GRIDS, tb.EVEN_GRIDS))
 
 # ---------------- B. run() 写 manifest、打提醒 ----------------
 print("B. run() → audio-manifest.json 的 even_timestamps + ⚠ 提醒")
@@ -183,6 +197,18 @@ with tempfile.TemporaryDirectory() as d:
     check("⚠ 行写明整段 / 段尾", ("整段" in warn[0], "25/28" in warn[1]), (True, True))
     check("⚠ 行建议改写后重配", all("改写" in ln and "重配" in ln for ln in warn[:2]), True)
     check("末尾汇总一行", any("2 段" in ln for ln in warn[2:]), True)
+
+with tempfile.TemporaryDirectory() as d:
+    with open(os.path.join(d, "project.json"), "w", encoding="utf-8") as f:
+        json.dump({"provider": "ali", "tts_model": "qwen-audio-4-tts", "voice": "anmingyuan_v4", "rate": "+8%"}, f)
+    with open(os.path.join(d, "narration.json"), "w", encoding="utf-8") as f:
+        json.dump([{"id": "v4", "text": "占位"}], f, ensure_ascii=False)
+    SAMPLES["v4"] = V4_REAL
+    err = io.StringIO()
+    args = argparse.Namespace(project=d, provider="", voice="", rate="", no_trim=False, no_cache=True)
+    with redirect_stderr(err):
+        code = asyncio.run(tb.run(args))
+    check("v4 项目的真时间戳不打 ⚠", (code, "⚠" in err.getvalue()), (0, False))
 
 if fails:
     print(f"\n✗ {len(fails)} 项失败：")

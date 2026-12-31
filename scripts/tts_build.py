@@ -6,9 +6,9 @@ tts_build.py —— html-to-explainer-video 的配音与时间轴数据源。
 【三个 TTS 引擎】`--provider` / 环境变量 TTS_PROVIDER / project.json 的 provider 字段
 （优先级从左到右）。**跑之前先问用户用哪个**（SKILL.md 确认点 3）：
 
-  ali     默认。阿里云百炼 qwen-audio-3.1-tts-plus，字级时间戳。
+  ali     默认。阿里云百炼 qwen-audio-4-tts（可选 3.1 plus / flash），字级时间戳。
           密钥由 scripts/tts_ali.py 从 ~/ali_tts/api_key.csv 读取 —— 本文件从不接触密钥值。
-          Plus 默认 longanfengyue_v3.1（龙安风悦，女声）；Flash 中文默认许玉远，英文默认 Andy。
+          默认音色 anmingyuan_v4（安明远，男声，中英同）；Flash 中文萧行之、英文 Andy；Plus 龙安风悦。
   edge    edge-tts 云端合成，免费、免密钥、有词级边界。
           VOICE 默认 zh-CN-YunxiNeural（云希）。
   volcano 火山引擎（豆包）语音合成 2.0。音质更好，**需要 API Key**。
@@ -55,7 +55,7 @@ html-video-workbuddy-driver 的 tts_edges.py 二次实战），核心五件事�
 
 用法（项目目录内）：
   python tts_build.py --project . [--provider ali|edge|volcano] [--rate +8%]
-                     [--model plus|flash] [--voice longanfengyue_v3.1] [--no-trim]
+                     [--model v4|plus|flash] [--voice anmingyuan_v4] [--no-trim]
 产出：
   audio/<id>.mp3 + audio-manifest.json
 """
@@ -105,6 +105,7 @@ TRIM_THRESHOLD = 0.004
 # 英文的词级时间戳在 0.08 秒网格上（lessons #146）。音频没问题，只是字幕和 B() 节拍对不上吐字，下游不报错。
 EVEN_MIN_CHARS = 6        # 不到 6 个字不判：插值和真的分不开
 EVEN_GRIDS = (1 / 32, 0.08)   # 真的时间戳落在其中一个网格上：中文字级 1/32 秒，英文词级 0.08 秒；一段只用一个，取落点多的那个
+V4_GRID = 0.08            # qwen-audio-4 中英文都是 0.08 秒 ÷ 语速倍数，见 even_grids（lessons #160）
 EVEN_GRID_TOL = 0.001     # offset 取整到毫秒：离格点 ≤ 1 ms 算在网格上（0.438 是 0.4375）
 EVEN_OFF_SHARE = 0.5      # 至少这么多的 offset 不在网格上
 EVEN_OFF_RUN = 8          # 或者有这么多个连续不在网格上
@@ -195,14 +196,22 @@ def _off_grid(offset: float, grid: float) -> bool:
     return abs(offset / grid - round(offset / grid)) * grid > EVEN_GRID_TOL
 
 
-def _segment_grid(chars: list[dict]) -> float:
+def even_grids(provider: str, model: str, rate) -> tuple[float, ...]:
+    """这次合成的真时间戳该落在哪些网格上。qwen-audio-4 随语速缩放（2026-12-31 实测 -50% 到 +100%，
+    偏差 ≤ 0.5 ms），套 3.1 的网格会把每一段都误报成插值。"""
+    if provider == "ali" and model == tts_ali.MODEL_V4:
+        return (V4_GRID / tts_ali.rate_multiplier(rate),)
+    return EVEN_GRIDS
+
+
+def _segment_grid(chars: list[dict], grids: tuple[float, ...] = EVEN_GRIDS) -> float:
     """这一段的时间戳用哪个网格：落点多的那个（一样多取 1/32 秒）。逐个字「两个网格都不在才算不在」不行：
     插值的、挪开几毫秒的 offset 会碰巧落在另一个网格上，把连续不在网格上的那一串切断（lessons #146）。"""
-    hits = [sum(not _off_grid(float(b["offset_sec"]), g) for b in chars) for g in EVEN_GRIDS]
-    return EVEN_GRIDS[hits.index(max(hits))]
+    hits = [sum(not _off_grid(float(b["offset_sec"]), g) for b in chars) for g in grids]
+    return grids[hits.index(max(hits))]
 
 
-def even_assess(bounds: list[dict]) -> tuple[str, int] | None:
+def even_assess(bounds: list[dict], grids: tuple[float, ...] = EVEN_GRIDS) -> tuple[str, int] | None:
     """字级时间戳是不是插值的：("whole" | "tail", 插值从第几个字起)，正常（或不到 6 个字不判）时是 None。
     插值从第 1、2 个字起算整段（插值的段第一个字常在 0.000 s，在网格上），从后面起算段尾。"""
     chars = [b for b in bounds if str(b.get("text", "")).strip()]
@@ -212,7 +221,7 @@ def even_assess(bounds: list[dict]) -> tuple[str, int] | None:
     durs = [round(float(b["duration_sec"]), 3) for b in chars]
     if max(durs) - min(durs) < EVEN_WHOLE_SPREAD:
         return "whole", 0
-    grid = _segment_grid(chars)
+    grid = _segment_grid(chars, grids)
     off = [_off_grid(float(b["offset_sec"]), grid) for b in chars]
     best = best_start = run = 0
     for i, f in enumerate(off):
@@ -230,16 +239,16 @@ def even_assess(bounds: list[dict]) -> tuple[str, int] | None:
     return ("whole" if start <= 1 else "tail"), start
 
 
-def even_timestamps(bounds: list[dict]) -> str | None:
+def even_timestamps(bounds: list[dict], grids: tuple[float, ...] = EVEN_GRIDS) -> str | None:
     """manifest 里记的那个字段："whole"（整段插值）、"tail"（从某个字起到段尾）或 None。"""
-    a = even_assess(bounds)
+    a = even_assess(bounds, grids)
     return a[0] if a else None
 
 
-def even_warning(key: str, kind: str, bounds: list[dict]) -> str:
+def even_warning(key: str, kind: str, bounds: list[dict], grids: tuple[float, ...] = EVEN_GRIDS) -> str:
     """被标出来的段打的那一行提醒。"""
     n = len([b for b in bounds if str(b.get("text", "")).strip()])
-    start = (even_assess(bounds) or (kind, 0))[1]
+    start = (even_assess(bounds, grids) or (kind, 0))[1]
     where = f"整段 {n} 个字" if kind == "whole" else f"后 {n - start}/{n} 个字"
     return (f"  ⚠ [{key}] 字级时间戳是插值的（{where}）：服务端没给真的时间戳，字幕和 B() 节拍会对不上吐字。"
             f"建议改写这一段（换个说法、调语序、拆句）再重配")
@@ -357,7 +366,7 @@ async def synth(text, out_path, voice, rate, volume=DEFAULT_VOLUME, pitch=DEFAUL
         timeout = VOLCANO_TIMEOUT if timeout is None else timeout
         retries = VOLCANO_RETRIES if retries is None else retries
     elif provider == "ali":
-        model = tts_ali.resolve_model_token(model)
+        model = tts_ali.resolve_model_token(model, voice)
         voice = tts_ali.resolve_voice_token(voice, tts_ali.default_voice(model, lang), model)
         # 阿里同样不熔读；展开读法由 tts_ali.to_original 映射回去掉切块符的文本
         spoken = plain
@@ -546,12 +555,12 @@ async def run(args) -> int:
         rate = args.rate or pj.get("rate") or 0
     elif provider == "ali":
         try:
-            model = tts_ali.resolve_model_token(model_arg or pj.get("tts_model", ""))
             raw_voice = args.voice or pj.get("voice") or ""
+            model = tts_ali.resolve_model_token(model_arg or pj.get("tts_model", ""), raw_voice)
             # 显式切模型但没指定音色时，使用所选模型的默认音色。
             if model_arg and not args.voice:
                 try:
-                    previous = tts_ali.resolve_model_token(pj.get("tts_model", ""))
+                    previous = tts_ali.resolve_model_token(pj.get("tts_model", ""), pj.get("voice", ""))
                 except tts_ali.AliTTSConfigError:
                     previous = ""
                 if model != previous:
@@ -593,13 +602,14 @@ async def run(args) -> int:
                 return 1
             raise
         r["id"] = key
-        r["even_timestamps"] = even_timestamps(r["boundaries"])
+        grids = even_grids(provider, model, rate)
+        r["even_timestamps"] = even_timestamps(r["boundaries"], grids)
         results.append(r)
         print(f"  [{key}] {r['bytes']:>8}B  容器 {r['container_duration_sec']:>7.3f}s  "
               f"语音止 {r['speech_end_sec']:>6.3f}s  首裁 {r['lead_cut_sec']:.3f}s  "
               f"bounds={r['boundary_count']}", file=sys.stderr)
         if r["even_timestamps"]:
-            print(even_warning(key, r["even_timestamps"], r["boundaries"]), file=sys.stderr)
+            print(even_warning(key, r["even_timestamps"], r["boundaries"], grids), file=sys.stderr)
 
     manifest = {
         "provider": provider, "voice": voice, "rate": rate,
@@ -629,10 +639,10 @@ def main() -> int:
     p = argparse.ArgumentParser(description="html-to-explainer-video 配音合成（阿里云百炼 / edge-tts / 火山引擎）")
     p.add_argument("--project", default=".")
     p.add_argument("--provider", default="", choices=["", *PROVIDERS],
-                   help="ali=阿里云百炼 qwen-audio-3.1-tts-plus（默认，密钥 ~/ali_tts/api_key.csv）；"
+                   help="ali=阿里云百炼 qwen-audio-4-tts（默认，可选 plus / flash；密钥 ~/ali_tts/api_key.csv）；"
                         "edge=免费免密钥；volcano=火山引擎语音合成 2.0（需 tts.env）")
     p.add_argument("--voice", default="")
-    p.add_argument("--model", default="", help="阿里模型：plus / flash / 完整模型 ID；覆盖 project.json 的 tts_model")
+    p.add_argument("--model", default="", help="阿里模型：v4 / plus / flash / 完整模型 ID；覆盖 project.json 的 tts_model")
     p.add_argument("--rate", default="")
     p.add_argument("--no-trim", action="store_true", help="不裁首尾静音（不建议）")
     p.add_argument("--no-cache", action="store_true")

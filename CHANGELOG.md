@@ -5,6 +5,51 @@
 
 ---
 
+## [2.5.0] — 2026-12-31
+
+### 新增
+
+- 阿里云配音支持 `qwen-audio-4-tts`（`--model v4`，向导序号 3；1 = Plus、2 = Flash 不变）；
+  `ali-voices.json` 收录它的 33 个系统音色（2026-12-31 官方音色列表）。
+
+### 变更
+
+- 阿里默认模型由 `qwen-audio-3.1-tts-flash` 改为 `qwen-audio-4-tts`，中英文默认音色为
+  `anmingyuan_v4`（安明远，男声）。3.1 Plus / Flash 仍可选，各自默认音色不变。
+- 音色名称按所选模型解析（同名音色在不同模型里是不同的 voice ID）。
+
+### 修复
+
+- `qwen-audio-4-tts` 的真时间戳在 `0.08 秒 ÷ 语速倍数` 上，按 3.1 的网格判会把每段都误报成
+  “插值”；`tts_build.even_grids()` 按模型与语速选网格（lessons #160）。
+- CI 的 Linux runner 固定为 `ubuntu-24.04`：`ubuntu-latest` 指到 26.04 后装不到 Python 3.9。
+
+### 已有项目
+
+- `project.json` 里写明了 `tts_model` 和 `voice` 的项目不受影响。
+- 没写 `tts_model`、音色是 3.1 的项目仍按 Flash 合成（按音色推断）；音色为空、是 edge / 火山的 ID、
+  或写的是 v4 里也有的显示名时改用 v4。3.1 下创建的复刻音色要写明 `tts_model`。
+
+## [2.4.0] — 2026-11-26
+
+### 变更
+
+- 阿里默认模型由 `qwen-audio-3.1-tts-plus` 改为 `qwen-audio-3.1-tts-flash`。
+  `new_project.py` 新建的项目写入 `"tts_model": "qwen-audio-3.1-tts-flash"`；
+  向导回车默认选 Flash；`tts_build` / `tts_ali` 在没有 `tts_model` 时按 Flash 合成。
+  序号不变：`1` = Plus，`2` = Flash。
+- Flash 中文默认音色由 `xuyuyuan_v3.1`（许玉远）改为 `xiaoxingzhi_v3.1`（萧行之，女声，精品中文音色）；
+  Flash 英文仍为 `Andy_v3.1`，Plus 默认仍为龙安风悦_v3.1。实测 Flash + 萧行之返回字级时间戳。
+- `tts_ali` 新增 `MODEL_PLUS` / `MODEL_FLASH` / `DEFAULT_VOICE_PLUS` 常量；`MODEL`、`DEFAULT_VOICE`、
+  `DEFAULT_VOICE_EN` 改为指向默认模型（Flash）及其默认音色。
+
+### 已有项目
+
+- `project.json` 里写明了 `tts_model` 和 `voice` 的项目（2.3.0 起 `new_project.py` 都会写）不受影响。
+- 没写 `tts_model` 的项目改按 Flash 合成；Plus 的 4 个音色在 Flash 目录里都有，原来的 `voice` 仍可用。
+  没写 `voice` 的 Flash 中文项目改用萧行之。模型和音色都在缓存签名里，不会复用旧音频。
+  要保持原样，在 `project.json` 写明 `"tts_model"` 与 `"voice"`。
+
 ## [2.3.0] — 2026-11-03
 
 ### 新增

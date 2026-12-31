@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| **配音** | 默认 **阿里云百炼 `qwen-audio-3.1-tts-plus`** + `longanfengyue_v3.1`（龙安风悦_v3.1）；先选 Plus/Flash，再选模型支持的音色，提供字级时间戳。也可切 edge-tts（免密钥）或火山引擎语音合成 2.0。三种引擎产出同一种 manifest，下游零改动 |
+| **配音** | 默认 **阿里云百炼 `qwen-audio-4-tts`** + `anmingyuan_v4`（安明远）；先选模型，再选它支持的音色，提供字级时间戳。也可切 edge-tts（免密钥）或火山引擎语音合成 2.0。三种引擎产出同一种 manifest，下游零改动 |
 | **字幕** | 按词/字级时间戳切块、硬字幕烧录，同时输出 SRT / VTT；数字展开读法（「2026」→「二零二六」）会映射回原文，不会错位；停顿被并进英文词首字母（或前 2–3 个字母）时，块从开口处起；英文片里块首那个词带着前一句的标点（`. Today`）时，量配音找开口；`2.4%`、`X.509` 里的点照留 |
 | **画面** | HTML + CSS + GSAP，1920×1080 或竖版；23 个风格模板（8 类）+ 40 多个动效词汇；`style_director.py` 读解说词给每场挑风格与动效强度 |
 | **音画同步** | 场景里写 `B('块文本')` 取该字幕块的起播秒排动画；时长取 MP3 容器时长，拼音轨时每段按同一时长补齐到采样（长片不漂移），字幕收尾取语音真实结束；`project.json` 的 `hold` 让某一场在语音之后再静默停留几秒（片尾卡） |
@@ -90,13 +90,13 @@ bash ~/.claude/skills/html-to-explainer-video/setup_env.sh --install   # 自检 
    ```bash
    python scripts/tts_ali.py --check                 # 真合成一句，验证连通（密钥脱敏显示）
    python scripts/tts_setup.py --project . --provider ali --list-models
-   python scripts/tts_setup.py --project . --provider ali --model plus --list-voices
-   python scripts/tts_setup.py --project . --provider ali --model plus --voice longanfengyue_v3.1
+   python scripts/tts_setup.py --project . --provider ali --model v4 --list-voices
+   python scripts/tts_setup.py --project . --provider ali --model v4 --voice anmingyuan_v4
    ```
 
-阿里模型仅有 `qwen-audio-3.1-tts-plus`（默认）和 `qwen-audio-3.1-tts-flash`，不提供 3.0 及以下。
-Plus 中英文默认音色 `longanfengyue_v3.1`（龙安风悦_v3.1，女声）；
-Flash 中文默认许玉远，英文默认 `Andy_v3.1`。Flash 音色列表用 `--model flash --list-voices` 查看。
+阿里模型有 `qwen-audio-4-tts`（默认）、`qwen-audio-3.1-tts-plus`、`qwen-audio-3.1-tts-flash`，不提供 3.0 及以下。
+默认音色 `anmingyuan_v4`（安明远，男声，中英同）；Plus 默认 `longanfengyue_v3.1`（龙安风悦_v3.1，女声）；
+Flash 中文默认 `xiaoxingzhi_v3.1`（萧行之，女声），英文默认 `Andy_v3.1`。音色列表用 `--model v4|plus|flash --list-voices` 查看。
 候选按所选模型筛选并附试听链接，音色不能跨模型混用；模型与音色分别保存到 `project.json` 的 `tts_model`、`voice`。
 语速沿用 `+N%` 写法（新项目默认 `+8%`）。
 

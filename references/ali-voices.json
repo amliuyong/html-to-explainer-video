@@ -2817,6 +2817,635 @@
           "singapore"
         ]
       }
+    ],
+    "qwen-audio-4-tts": [
+      {
+        "name": "龙安灵心",
+        "voice": "longanlingxin_v4",
+        "category": "社交陪伴（旗舰音色）",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8a77.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙安灵希",
+        "voice": "longanlingxi_v4",
+        "category": "社交陪伴（精品中文）",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8a74.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙安风悦",
+        "voice": "longanfengyue_v4",
+        "category": "社交陪伴（精品中文）",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b8a.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "唐小柠",
+        "voice": "tangxiaoning_v4",
+        "category": "小女孩",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b8e.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙安欢",
+        "voice": "longanhuan_v4",
+        "category": "社交陪伴",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b88.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "许南川",
+        "voice": "xunanchuan_v4",
+        "category": "社交陪伴",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b83.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "方清越",
+        "voice": "fangqingyue_v4",
+        "category": "体育解说",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b8c.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "韩劲舟",
+        "voice": "hanjinzhou_v4",
+        "category": "体育解说",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b86.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "贺曜辰",
+        "voice": "heyaochen_v4",
+        "category": "体育解说",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b87.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "周知衡",
+        "voice": "zhouzhiheng_v4",
+        "category": "体育解说",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b85.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "程安和",
+        "voice": "chenganhe_v4",
+        "category": "客服",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b9b.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "林语嘉",
+        "voice": "linyujia_v4",
+        "category": "客服",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b99.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "乔晴悠",
+        "voice": "qiaoqingyou_v4",
+        "category": "客服",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b9e.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "苏予安",
+        "voice": "suyuan_v4",
+        "category": "客服",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b9d.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "方庭岚",
+        "voice": "fangtinglan_v4",
+        "category": "客服",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b9c.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "陈昭阳",
+        "voice": "chenzhaoyang_v4",
+        "category": "客服",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b91.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "梁墨衡",
+        "voice": "liangmoheng_v4",
+        "category": "说书人",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b97.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "苏怀宁",
+        "voice": "suhuaining_v4",
+        "category": "有声书",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b95.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "程书晏",
+        "voice": "chengshuyan_v4",
+        "category": "有声书",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8b94.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "Ethan",
+        "voice": "Ethan_v4",
+        "category": "英文男声",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8ba8.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "Claire",
+        "voice": "Claire_v4",
+        "category": "英文女声",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bae.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "Beth",
+        "voice": "Beth_v4",
+        "category": "美式女声",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bad.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "Cally",
+        "voice": "Cally_v4",
+        "category": "美式女声",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8ba3.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "Abby",
+        "voice": "Abby_v4",
+        "category": "美式女声",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8ba0.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "许言初",
+        "voice": "xuyanchu_v4",
+        "category": "新闻播报、有声书",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8ba1.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "闻怀之",
+        "voice": "wenhuaizhi_v4",
+        "category": "新闻播报、有声书、广告营销、客服助手、旁白",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bba.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "霍拙石",
+        "voice": "huozhuoshi_v4",
+        "category": "有声书、广告营销、旁白",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bbb.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙小夏",
+        "voice": "longxiaoxia_v4",
+        "category": "语音助手",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bb9.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "于小云",
+        "voice": "yuxiaoyun_v4",
+        "category": "广告营销、广播、客服助手、旁白",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bbf.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "安明远",
+        "voice": "anmingyuan_v4",
+        "category": "广告营销、有声书、旁白",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bbd.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙铃",
+        "voice": "longling_v4",
+        "category": "童声",
+        "gender": "女",
+        "language": "中文/英文",
+        "note": "女",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bbc.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙牛牛",
+        "voice": "longniuniu_v4",
+        "category": "消费电子-儿童有声书",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bb0.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      },
+      {
+        "name": "龙修",
+        "voice": "longxiu_v4",
+        "category": "有声书",
+        "gender": "男",
+        "language": "中文/英文",
+        "note": "男",
+        "previews": [
+          "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/audios/6a4b3c2d1e0f8bd1.wav"
+        ],
+        "features": [
+          "SSML",
+          "instruction",
+          "timestamp"
+        ],
+        "regions": [
+          "beijing"
+        ]
+      }
     ]
   }
 }

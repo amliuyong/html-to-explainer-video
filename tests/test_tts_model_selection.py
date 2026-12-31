@@ -73,7 +73,11 @@ class ModelSelectionTests(unittest.TestCase):
         return result, output.getvalue(), env, check
 
     def test_default_and_supported_models(self):
-        self.assertEqual(tts_ali.resolve_model_token(), "qwen-audio-3.1-tts-plus")
+        self.assertEqual(tts_ali.resolve_model_token(), "qwen-audio-4-tts")
+        for token in ("v4", "3"):
+            self.assertEqual(tts_ali.resolve_model_token(token), tts_ali.MODEL_V4)
+        for lang in ("zh", "en"):
+            self.assertEqual(tts_ali.default_voice("", lang), "anmingyuan_v4")
         self.assertEqual(tts_ali.resolve_model_token("2"), tts_ali.MODELS[1])
         for lang in ("zh", "en"):
             self.assertEqual(tts_ali.default_voice("plus", lang), "longanfengyue_v3.1")
@@ -113,6 +117,32 @@ class ModelSelectionTests(unittest.TestCase):
                 tts_ali.synthesize("测试", model="qwen-audio-3.0-tts-plus")
             credentials.assert_not_called()
 
+    def test_v4_catalog_and_cross_model_voices(self):
+        self.assertEqual(len(tts_ali.voices_for_model("v4")), 33)
+        self.assertEqual(tts_ali.voices_for_model("v4")[0][1], "anmingyuan_v4")
+        for token in ("anmingyuan_v4", "安明远", "1"):
+            self.assertEqual(tts_ali.resolve_voice_token(token, model="v4"), "anmingyuan_v4")
+        self.assertEqual(tts_ali.resolve_voice_token("安明远", model="flash"), "anmingyuan_v3.1")
+        self.assertEqual(tts_ali.resolve_voice_token("程安和"), "chenganhe_v4")
+        for voice, model in (("anmingyuan_v3.1", "v4"), ("许玉远", "v4"), ("龙安灵心_v3.1", "v4"),
+                             ("anmingyuan_v4", "flash"), ("程安和", "plus")):
+            with self.subTest(voice=voice, model=model), self.assertRaises(tts_ali.AliTTSConfigError):
+                tts_ali.resolve_voice_token(voice, model=model)
+        self.assertEqual(tts_ali.resolve_voice_token("my-cloned-voice"), "my-cloned-voice")
+
+    def test_legacy_voice_without_model_keeps_its_model(self):
+        for voice, model in (("xiaoxingzhi_v3.1", tts_ali.MODEL_FLASH), ("许玉远", tts_ali.MODEL_FLASH),
+                             ("longanfengyue_v3.1", tts_ali.MODEL_FLASH),
+                             ("anmingyuan_v4", tts_ali.MODEL_V4), ("安明远", tts_ali.MODEL_V4),
+                             ("", tts_ali.MODEL_V4), ("zh-CN-YunxiNeural", tts_ali.MODEL_V4)):
+            with self.subTest(voice=voice):
+                self.assertEqual(tts_ali.resolve_model_token("", voice), model)
+        self.write_project(tts_model="", voice="xiaoxingzhi_v3.1")
+        result, manifest, synth = self.run_build()
+        self.assertEqual(result, 0)
+        self.assertEqual(manifest["model"], tts_ali.MODEL_FLASH)
+        self.assertEqual(synth.await_args.kwargs["voice"], "xiaoxingzhi_v3.1")
+
     def test_duplicate_name_requires_id_or_number(self):
         with self.assertRaises(tts_ali.AliTTSConfigError):
             tts_ali.resolve_voice_token("Ava", model="flash")
@@ -138,7 +168,7 @@ class ModelSelectionTests(unittest.TestCase):
              patch.object(tts_ali.urllib.request, "urlopen", side_effect=response):
             for model in tts_ali.MODELS:
                 result = tts_ali.synthesize("测", model=model,
-                                            voice="longanfengyue_v3.1")
+                                            voice=tts_ali.default_voice(model))
                 self.assertEqual(result["audio"], audio)
                 self.assertEqual(len(result["boundaries"]), 1)
         self.assertEqual([r["model"] for r in requests], list(tts_ali.MODELS))
@@ -173,17 +203,26 @@ class ModelSelectionTests(unittest.TestCase):
         self.assertEqual(self.read_project()["voice"], "Andy_v3.1")
         check.assert_called_once_with("Andy_v3.1", model=tts_ali.MODELS[1], language="en")
 
-    def test_plus_default_on_enter(self):
+    def test_v4_default_on_enter(self):
+        self.write_project(tts_model="", voice="")
         result, _, _, check = self.run_setup(self.setup_args(), tty=True, choices=["", ""])
         self.assertEqual(result, 0)
-        check.assert_called_once_with("longanfengyue_v3.1", model=tts_ali.MODELS[0], language="zh")
+        self.assertEqual(self.read_project()["tts_model"], tts_ali.MODEL_V4)
+        check.assert_called_once_with("anmingyuan_v4", model=tts_ali.MODEL_V4, language="zh")
+
+    def test_plus_choice_defaults_to_fengyue(self):
+        self.write_project(tts_model="", voice="")
+        result, _, _, check = self.run_setup(self.setup_args(), tty=True, choices=["1", ""])
+        self.assertEqual(result, 0)
+        self.assertEqual(self.read_project()["tts_model"], tts_ali.MODEL_PLUS)
+        check.assert_called_once_with("longanfengyue_v3.1", model=tts_ali.MODEL_PLUS, language="zh")
 
     def test_legacy_model_can_be_replaced_in_wizard(self):
         self.write_project(tts_model="qwen-audio-3.0-tts-plus", voice="longanlingxin")
         result, _, _, check = self.run_setup(self.setup_args(), tty=True, choices=["", ""])
         self.assertEqual(result, 0)
-        self.assertEqual(self.read_project()["tts_model"], tts_ali.MODELS[0])
-        check.assert_called_once_with("longanfengyue_v3.1", model=tts_ali.MODELS[0], language="zh")
+        self.assertEqual(self.read_project()["tts_model"], tts_ali.MODEL_V4)
+        check.assert_called_once_with("anmingyuan_v4", model=tts_ali.MODEL_V4, language="zh")
 
     def test_selection_persists_when_key_is_missing(self):
         result, output, _, check = self.run_setup(
@@ -208,7 +247,9 @@ class ModelSelectionTests(unittest.TestCase):
         plus = tts_build.cache_paths(*args, provider="ali", model="plus")
         flash = tts_build.cache_paths(*args, provider="ali", model="flash")
         self.assertNotEqual(plus, flash)
-        self.assertEqual(plus, tts_build.cache_paths(*args, provider="ali", model=tts_ali.MODEL))
+        v4 = tts_build.cache_paths(*args, provider="ali", model="v4")
+        self.assertEqual(v4, tts_build.cache_paths(*args, provider="ali", model=tts_ali.MODEL))
+        self.assertNotIn(v4, (plus, flash))
         self.assertEqual(tts_build.cache_paths(*args, provider="edge"),
                          tts_build.cache_paths(*args, provider="edge", model="flash"))
 
@@ -257,8 +298,15 @@ class ModelSelectionTests(unittest.TestCase):
         self.assertEqual(manifest["model"], tts_ali.MODELS[0])
         self.assertEqual(synth.await_args.kwargs["voice"], "longanfengyue_v3.1")
 
-    def test_new_projects_use_plus_and_fengyue_in_both_languages(self):
-        for lang in ("zh", "en"):
+    def test_build_without_saved_model_uses_v4_default_voice(self):
+        self.write_project(tts_model="", voice="")
+        result, manifest, synth = self.run_build()
+        self.assertEqual(result, 0)
+        self.assertEqual(manifest["model"], tts_ali.MODEL_V4)
+        self.assertEqual(synth.await_args.kwargs["voice"], "anmingyuan_v4")
+
+    def test_new_projects_use_v4_defaults(self):
+        for lang, voice in (("zh", "anmingyuan_v4"), ("en", "anmingyuan_v4")):
             path = self.project / lang
             result = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/new_project.py"),
@@ -267,8 +315,8 @@ class ModelSelectionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             project = json.loads((path / "project.json").read_text())
             self.assertEqual(project["provider"], "ali")
-            self.assertEqual(project["tts_model"], tts_ali.MODELS[0])
-            self.assertEqual(project["voice"], "longanfengyue_v3.1")
+            self.assertEqual(project["tts_model"], tts_ali.MODEL_V4)
+            self.assertEqual(project["voice"], voice)
 
 
 if __name__ == "__main__":
