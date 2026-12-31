@@ -72,8 +72,10 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tts_volcano  # noqa: E402  —— 语速换算与 MP3 头判定只保留一份
 
-MODEL = "qwen-audio-3.1-tts-plus"
-MODELS = (MODEL, "qwen-audio-3.1-tts-flash")
+MODEL_PLUS = "qwen-audio-3.1-tts-plus"
+MODEL_FLASH = "qwen-audio-3.1-tts-flash"
+MODELS = (MODEL_PLUS, MODEL_FLASH)   # 顺序即序号：1 = Plus，2 = Flash
+MODEL = MODEL_FLASH                  # 默认模型
 API_PATH = "/services/audio/tts/SpeechSynthesizer"
 # 进 tts_build 的缓存签名：boundaries 的产出口径（to_original）一改就换版本号，
 # 否则旧缓存里的未映射边界会被原样复用，字幕照样错位（2026-10-19 踩过）
@@ -85,10 +87,13 @@ RETRY_SLEEP = 1.0
 RATE_MIN, RATE_MAX = 0.5, 2.0
 
 # Plus / Flash 的音色列表不同；后缀相同不代表可以跨模型混用。
-DEFAULT_VOICE = "longanfengyue_v3.1"  # 龙安风悦：女声，Plus 旗舰音色
-DEFAULT_VOICE_EN = DEFAULT_VOICE      # Plus 下中英文均已实测返回时间戳
-DEFAULT_VOICE_FLASH = "xuyuyuan_v3.1"
+DEFAULT_VOICE_PLUS = "longanfengyue_v3.1"  # 龙安风悦：女声，Plus 旗舰音色
+DEFAULT_VOICE_PLUS_EN = DEFAULT_VOICE_PLUS  # Plus 下中英文均已实测返回时间戳
+DEFAULT_VOICE_FLASH = "xiaoxingzhi_v3.1"    # 萧行之：女声，Flash 精品中文音色
 DEFAULT_VOICE_FLASH_EN = "Andy_v3.1"
+# 默认模型（MODEL）的默认音色
+DEFAULT_VOICE = DEFAULT_VOICE_FLASH
+DEFAULT_VOICE_EN = DEFAULT_VOICE_FLASH_EN
 
 CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "..", "references", "ali-voices.json")
@@ -105,8 +110,8 @@ def _catalog_tuples(model: str, default: str) -> list[tuple[str, str, str]]:
              + (" · 默认" if v["voice"] == default else "")) for v in ordered]
 
 
-PLUS_VOICES = _catalog_tuples(MODELS[0], DEFAULT_VOICE)
-FLASH_VOICES = _catalog_tuples(MODELS[1], DEFAULT_VOICE_FLASH)
+PLUS_VOICES = _catalog_tuples(MODEL_PLUS, DEFAULT_VOICE_PLUS)
+FLASH_VOICES = _catalog_tuples(MODEL_FLASH, DEFAULT_VOICE_FLASH)
 
 # 保留 Flash 完整目录供旧调用方查询；选择音色时使用 voices_for_model()。
 VOICES = FLASH_VOICES
@@ -143,8 +148,8 @@ def voice_info(voice: str, model: str = "") -> dict:
 
 
 def default_voice(model: str = "", lang: str = "zh") -> str:
-    if resolve_model_token(model) == MODELS[0]:
-        return DEFAULT_VOICE
+    if resolve_model_token(model) == MODEL_PLUS:
+        return DEFAULT_VOICE_PLUS_EN if lang == "en" else DEFAULT_VOICE_PLUS
     return DEFAULT_VOICE_FLASH_EN if lang == "en" else DEFAULT_VOICE_FLASH
 
 
@@ -590,7 +595,7 @@ def main() -> int:
     p.add_argument("--synth", default="", help="合成一段文本（可直接贴带 | 的解说词，送之前去掉 |）")
     p.add_argument("--out", default="ali_tts_test.mp3")
     p.add_argument("--voice", default="")
-    p.add_argument("--model", default="", help="plus（默认）/ flash / 完整模型 ID")
+    p.add_argument("--model", default="", help="flash（默认）/ plus / 完整模型 ID")
     p.add_argument("--rate", default="", help="快百分之几：+8%% / 8 / -10")
     p.add_argument("--lang", default="", help="language_hints，如 zh / en")
     args = p.parse_args()

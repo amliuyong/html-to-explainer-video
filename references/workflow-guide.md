@@ -21,8 +21,8 @@ bash <skill>/setup_env.sh          # 首台机器先跑一次
 
 顺手定三件事（共用层，晚改成本高）：
 - **主题**：`make_theme.py --topic "医疗" --use`（或 --preset violet/cyan/amber/mono）
-- **语言**：英文片 `project.json.lang` 设为 `en`；Plus 默认龙安风悦_v3.1，
-  Flash 英文默认 Andy_v3.1，edge 英文默认 en-US-GuyNeural；音色按所选引擎和模型选择。
+- **语言**：英文片 `project.json.lang` 设为 `en`；Flash（默认模型）英文默认 Andy_v3.1，
+  Plus 中英文默认龙安风悦_v3.1，edge 英文默认 en-US-GuyNeural；音色按所选引擎和模型选择。
 - **确认点 1**（与阶段 1 并行问）：「时长？中文还是英文？」
 
 ## 阶段 1 · 调研（20 分钟，1 个 agent）
@@ -66,10 +66,10 @@ bash <skill>/setup_env.sh          # 首台机器先跑一次
 3. **确认点 2**：全文 + 章节划分 + 字数/预估时长贴给用户
 4. **确认点 3 —— 引擎 → 阿里模型 → 音色，按顺序选择**（本轮用户已经指定的选项直接沿用）：
    ① 引擎：阿里云百炼（默认）、edge-tts（免费免密钥）、火山引擎语音合成 2.0。
-   ② 选阿里后展示 `--list-models`：只有 `qwen-audio-3.1-tts-plus`（默认）
-   和 `qwen-audio-3.1-tts-flash`，不展示 3.0 及以下。
-   ③ 模型选定后用 `--provider ali --model plus|flash --list-voices` 展示它支持的音色与试听；
-   Plus 默认龙安风悦_v3.1 / `longanfengyue_v3.1`。
+   ② 选阿里后展示 `--list-models`：只有 `qwen-audio-3.1-tts-flash`（默认）
+   和 `qwen-audio-3.1-tts-plus`，不展示 3.0 及以下。
+   ③ 模型选定后用 `--provider ali --model flash|plus --list-voices` 展示它支持的音色与试听；
+   Flash 中文默认萧行之 / `xiaoxingzhi_v3.1`、英文默认 `Andy_v3.1`；Plus 默认龙安风悦_v3.1 / `longanfengyue_v3.1`。
    再用 `--provider ali --model <所选模型> --voice <所选音色>` 保存并测连接，
    配音选择写进 `consent.json`，包含引擎、模型和 voice ID。
 

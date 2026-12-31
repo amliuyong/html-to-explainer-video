@@ -6,9 +6,9 @@ tts_build.py —— html-to-explainer-video 的配音与时间轴数据源。
 【三个 TTS 引擎】`--provider` / 环境变量 TTS_PROVIDER / project.json 的 provider 字段
 （优先级从左到右）。**跑之前先问用户用哪个**（SKILL.md 确认点 3）：
 
-  ali     默认。阿里云百炼 qwen-audio-3.1-tts-plus，字级时间戳。
+  ali     默认。阿里云百炼 qwen-audio-3.1-tts-flash（可选 plus），字级时间戳。
           密钥由 scripts/tts_ali.py 从 ~/ali_tts/api_key.csv 读取 —— 本文件从不接触密钥值。
-          Plus 默认 longanfengyue_v3.1（龙安风悦，女声）；Flash 中文默认许玉远，英文默认 Andy。
+          Flash 中文默认 xiaoxingzhi_v3.1（萧行之，女声），英文默认 Andy；Plus 默认 longanfengyue_v3.1（龙安风悦）。
   edge    edge-tts 云端合成，免费、免密钥、有词级边界。
           VOICE 默认 zh-CN-YunxiNeural（云希）。
   volcano 火山引擎（豆包）语音合成 2.0。音质更好，**需要 API Key**。
@@ -629,7 +629,7 @@ def main() -> int:
     p = argparse.ArgumentParser(description="html-to-explainer-video 配音合成（阿里云百炼 / edge-tts / 火山引擎）")
     p.add_argument("--project", default=".")
     p.add_argument("--provider", default="", choices=["", *PROVIDERS],
-                   help="ali=阿里云百炼 qwen-audio-3.1-tts-plus（默认，密钥 ~/ali_tts/api_key.csv）；"
+                   help="ali=阿里云百炼 qwen-audio-3.1-tts-flash（默认，可选 plus；密钥 ~/ali_tts/api_key.csv）；"
                         "edge=免费免密钥；volcano=火山引擎语音合成 2.0（需 tts.env）")
     p.add_argument("--voice", default="")
     p.add_argument("--model", default="", help="阿里模型：plus / flash / 完整模型 ID；覆盖 project.json 的 tts_model")
