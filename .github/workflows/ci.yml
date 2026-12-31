@@ -32,7 +32,8 @@ jobs:
       matrix:
         # Windows + Git Bash 是主要开发平台，所以和 Linux 一起测，
         # 而不是被当成事后补的。
-        os: [ubuntu-latest, windows-latest]
+        # Linux 固定 24.04：ubuntu-latest 指到 26.04 后装不到 Python 3.9（2026-12-31）。
+        os: [ubuntu-24.04, windows-latest]
         python: ["3.9", "3.13"]
 
     # action 钉到 commit SHA：tag 可以被重新指向（供应链攻击），SHA 不行。升级时连同注释里的版本号一起改。

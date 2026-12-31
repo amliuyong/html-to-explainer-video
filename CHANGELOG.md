@@ -22,6 +22,7 @@
 
 - `qwen-audio-4-tts` 的真时间戳在 `0.08 秒 ÷ 语速倍数` 上，按 3.1 的网格判会把每段都误报成
   “插值”；`tts_build.even_grids()` 按模型与语速选网格（lessons #160）。
+- CI 的 Linux runner 固定为 `ubuntu-24.04`：`ubuntu-latest` 指到 26.04 后装不到 Python 3.9。
 
 ### 已有项目
 
